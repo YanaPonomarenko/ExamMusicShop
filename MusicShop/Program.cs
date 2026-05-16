@@ -1,6 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using MusicShop.Data;
 using MusicShop.Entities;
 
 namespace MusicShop.App;
@@ -9,11 +8,14 @@ public class Program
 {
     static void Main(string[] args)
     {
+        Task.Run(() => HttpServer.StartAsync());
+
         using var context = new MusicDbContext();
 
         if (context.Database.CanConnect())
         {
             Console.WriteLine("Підключення до БД встановлено");
+            Console.WriteLine("HTTP сервер: http://localhost:5000");
 
             bool isRunning = true;
 
@@ -24,7 +26,7 @@ public class Program
                 Console.WriteLine("2. Показати всі платівки");
                 Console.WriteLine("3. Пошук платівок");
                 Console.WriteLine("4. Видалити платівку");
-                Console.WriteLine("5 Вийти");
+                Console.WriteLine("5. Вийти");
                 Console.Write("Оберіть опцію: ");
 
                 string choice = Console.ReadLine();
@@ -83,8 +85,6 @@ public class Program
         Console.Write("Рік виходу: ");
         record.Year = int.Parse(Console.ReadLine());
 
-        //Console.Write("Собівартість: ");
-
         Console.Write("Ціна продажу: ");
         record.SalePrice = Convert.ToDecimal(Console.ReadLine());
 
@@ -114,6 +114,22 @@ public class Program
     {
         Console.Write("Введіть для пошуку: ");
         string searchText = Console.ReadLine();
+
+        var results = context.Records
+            .Where(r => r.Title.Contains(searchText) || r.Artist.Contains(searchText))
+            .ToList();
+
+        if (results.Count == 0)
+        {
+            Console.WriteLine("Нічого не знайдено");
+        }
+        else
+        {
+            foreach (var record in results)
+            {
+                Console.WriteLine($"{record.Id}. {record.Title} - {record.Artist}");
+            }
+        }
     }
 
     static void DeleteRecord(MusicDbContext context)
